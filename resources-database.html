@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>反詐威脅數據庫查詢 - 以毒攻毒</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* 專門為數據庫查詢頁面設計的樣式 */
+        #database-query { padding: 60px 0; }
+        .query-wrapper {
+            background-color: #1f1f1f;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(76, 175, 80, 0.4);
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .query-input-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        #queryInput {
+            flex-grow: 1;
+            padding: 15px;
+            border: 1px solid #4CAF50;
+            border-radius: 8px;
+            font-size: 1.1em;
+            background-color: #333;
+            color: #eee;
+        }
+        #queryInput:focus {
+            box-shadow: 0 0 0 4px rgba(76, 175, 80, 0.3);
+        }
+        #queryButton {
+            white-space: nowrap;
+        }
+
+        /* 報告結果區塊 */
+        #reportOutput {
+            background-color: #2a2a2a;
+            padding: 25px;
+            border-radius: 10px;
+            border: 2px solid #00BCD4;
+            margin-top: 30px;
+            animation: slideIn 0.5s ease-out;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #444;
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+        }
+        .report-header h3 {
+            color: #00BCD4;
+            margin-bottom: 0;
+            font-size: 1.8em;
+        }
+        .risk-badge-output {
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 1.1em;
+            color: white;
+            min-width: 120px;
+            text-align: center;
+        }
+        .risk-safe { background-color: #4CAF50; } /* 綠 */
+        .risk-suspicious { background-color: #FFC107; color: #111; } /* 黃 */
+        .risk-high { background-color: #FF5722; } /* 紅 */
+
+        .report-content ul {
+            list-style: none;
+            padding: 0;
+        }
+        .report-content li {
+            background-color: #333;
+            margin-bottom: 10px;
+            padding: 10px 15px;
+            border-left: 4px solid #4CAF50;
+            border-radius: 5px;
+        }
+        .report-content li strong {
+            color: #FFC107;
+            margin-right: 8px;
+        }
+
+        /* 建議區塊 */
+        .advice-box {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #111;
+            border-left: 5px solid #FF5722;
+            border-radius: 5px;
+        }
+        .advice-box h4 {
+            color: #FF5722;
+            margin-top: 0;
+        }
+
+        /* 響應式 */
+        @media (max-width: 768px) {
+            .query-input-group {
+                flex-direction: column;
+            }
+            .report-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .risk-badge-output {
+                margin-top: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="container">
+            <div class="logo">
+                <i class="fas fa-shield-virus"></i>
+                <h1>反詐威脅數據庫查詢</h1>
+            </div>
+            <p>輸入電話號碼或網址，立即獲得 AI 風險分析報告</p>
+        </div>
+    </header>
+
+    <nav>
+        <div class="container">
+            <ul>
+                <li><a href="technology.html"><i class="fas fa-angle-left"></i> 返回反制中心</a></li>
+                <li><a href="#database-query" class="active"><i class="fas fa-search"></i> 數據庫查詢</a></li>
+                <li><a href="strategy_center.html"><i class="fas fa-brain"></i> 反制策略</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+
+        <section id="database-query">
+            <h2 class="section-title">🔍 數據庫查詢與 AI 分析</h2>
+
+            <div class="query-wrapper">
+                <p class="report-intro">請在下方欄位輸入您認為可疑的**電話號碼**（如：+886912345678）或**完整網址**（如：https://fakedbs.com.tw/login），系統將為您生成一份 AI 分析報告。</p>
+
+                <div class="query-input-group">
+                    <input type="text" id="queryInput" placeholder="輸入電話號碼或網址..." required>
+                    <button id="queryButton" class="btn btn-primary"><i class="fas fa-microchip"></i> 運行 AI 分析</button>
+                </div>
+
+                <div id="reportOutput" style="display: none;">
+                    </div>
+
+                <p id="loadingMessage" class="ai-update-note" style="display: none;">
+                    <i class="fas fa-spinner fa-spin"></i> AI 模塊正在運行深度分析，請稍候...
+                </p>
+
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2025 以毒攻毒：網絡詐騙反制中心。數據保護協議生效中。</p>
+            <p><a href="#">隱私政策</a> | <a href="#">免責聲明</a></p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const queryInput = document.getElementById('queryInput');
+            const queryButton = document.getElementById('queryButton');
+            const reportOutput = document.getElementById('reportOutput');
+            const loadingMessage = document.getElementById('loadingMessage');
+
+            // --- 2. JavaScript 模塊：AI 分析邏輯 (Mock API) ---
+
+            /**
+             * 根據輸入內容判斷類型（電話號碼或網址）。
+             * @param {string} input - 用戶輸入的字符串
+             * @returns {'phone' | 'url' | 'unknown'}
+             */
+            function determineType(input) {
+                // 簡單的網址正則表達式，檢查是否以 http(s):// 或 www. 開頭
+                const urlRegex = /^(https?:\/\/|www\.)[^\s/$.?#].[^\s]*$/i;
+                // 國際電話號碼格式（可能包含+、數字、-、空格）
+                const phoneRegex = /^(\+\d{1,3}[ -]?)?(\d[ -]?){6,14}\d$/;
+
+                if (urlRegex.test(input)) {
+                    return 'url';
+                }
+                // 移除所有非數字字符後檢查長度
+                const sanitizedInput = input.replace(/[^0-9+]/g, '');
+                if (phoneRegex.test(input) || (sanitizedInput.length >= 7 && sanitizedInput.length <= 15)) {
+                    return 'phone';
+                }
+                return 'unknown';
+            }
+
+            /**
+             * 模擬後端 AI 分析報告生成（取代真正的 API 呼叫）。
+             * @param {string} input - 用戶輸入
+             * @returns {Promise<Object>} - 結構化的分析報告
+             */
+            async function getAiAnalysis(input) {
+                return new Promise(resolve => {
+                    // 模擬網絡延遲
+                    setTimeout(() => {
+                        const type = determineType(input);
+                        let analysis = {};
+
+                        if (type === 'url') {
+                            // 網址分析邏輯
+                            if (input.includes('fakedbs') || input.includes('taipeifakebank')) {
+                                analysis = {
+                                    risk: '高風險',
+                                    riskClass: 'risk-high',
+                                    scamType: '釣魚網站 / 金融帳密竊取',
+                                    features: [
+                                        '域名高度近似某知名銀行，意圖混淆視聽。',
+                                        '網頁設計與官方高度相似，但網域註冊時間極短。',
+                                        '要求在非 HTTPS 連線下輸入網銀帳號及密碼。'
+                                    ],
+                                    reports: '高（近 500 次回報）',
+                                    advice: '立即關閉網頁！不要輸入任何個人資料或帳密。透過官方 App 登入確認。'
+                                };
+                            } else if (input.includes('lowrisk')) {
+                                analysis = {
+                                    risk: '安全',
+                                    riskClass: 'risk-safe',
+                                    scamType: '無明顯威脅',
+                                    features: [
+                                        '網域註冊時間長，有有效 SSL 憑證。',
+                                        '為知名國際企業官方網站。',
+                                        '未偵測到惡意程式碼或釣魚模組。'
+                                    ],
+                                    reports: '低（無）',
+                                    advice: '請保持警惕，定期更新密碼，並啟用多重驗證。'
+                                };
+                            } else {
+                                analysis = {
+                                    risk: '可疑',
+                                    riskClass: 'risk-suspicious',
+                                    scamType: '未知來源網站 / 潛在惡意軟體',
+                                    features: [
+                                        '網域註冊資訊為隱藏，難以追蹤。',
+                                        '非知名網域，且提供高價值的免費服務（例如免費抽獎）。',
+                                        '網站內含追蹤腳本，可能收集用戶瀏覽數據。'
+                                    ],
+                                    reports: '中（約 50 次回報）',
+                                    advice: '建議使用瀏覽器的沙盒模式訪問。切勿在該網站上進行任何支付或授權操作。'
+                                };
+                            }
+                        } else if (type === 'phone') {
+                            // 電話號碼分析邏輯
+                            if (input.includes('09') || input.includes('+886')) {
+                                analysis = {
+                                    risk: '高風險',
+                                    riskClass: 'risk-high',
+                                    scamType: '假冒親友/公務機關 / 語音詐騙',
+                                    features: [
+                                        '電話號碼來自高風險區段（如 +886 09 開頭）。',
+                                        '過往回報記錄中，該號碼曾用於「猜猜我是誰」或「涉案」話術。',
+                                        '通話中情緒勒索，要求緊急轉帳或提供驗證碼。'
+                                    ],
+                                    reports: '極高（近 1000 次回報）',
+                                    advice: '立即掛斷電話！勿回撥。撥打親友原有號碼或 165/18222 反詐騙熱線核實。'
+                                };
+                            } else if (input.includes('+65')) {
+                                analysis = {
+                                    risk: '可疑',
+                                    riskClass: 'risk-suspicious',
+                                    scamType: '假冒客服/快遞欠費',
+                                    features: [
+                                        '電話開頭來自非官方號碼（非 1800 服務號碼）。',
+                                        '話術聲稱您的快遞包裹或銀行服務有異常。',
+                                        '語音為預錄的機器人語音。'
+                                    ],
+                                    reports: '中（約 80 次回報）',
+                                    advice: '主動掛斷，並透過官方網站的聯絡方式核實，不要理會此來電。'
+                                };
+                            } else {
+                                analysis = {
+                                    risk: '安全',
+                                    riskClass: 'risk-safe',
+                                    scamType: '無明顯威脅',
+                                    features: [
+                                        '號碼為已知政府機構或大型企業客服熱線。',
+                                        '未有惡意回報記錄。'
+                                    ],
+                                    reports: '低（無）',
+                                    advice: '請僅在您主動撥出時信任該號碼。'
+                                };
+                            }
+                        } else {
+                            // 未知類型或空輸入
+                             analysis = {
+                                risk: '無法判斷',
+                                riskClass: 'risk-suspicious',
+                                scamType: '輸入格式錯誤',
+                                features: ['請輸入有效的電話號碼（含國碼）或完整的網址（含 http/https）。'],
+                                reports: '無',
+                                advice: '請重新檢查輸入格式。'
+                            };
+                        }
+
+                        // 將輸入的類型和內容也加入報告
+                        analysis.inputType = type === 'unknown' ? '未知' : (type === 'phone' ? '電話號碼' : '網址');
+                        analysis.inputContent = input;
+
+                        resolve(analysis);
+
+                    }, 1500); // 模擬延遲 1.5 秒
+                });
+            }
+
+
+            /**
+             * 渲染分析報告到頁面。
+             * @param {Object} analysis - AI 分析結果對象
+             */
+            function renderReport(analysis) {
+                const featuresList = analysis.features.map(f => `<li><strong><i class="fas fa-crosshairs"></i> 可疑特徵：</strong> ${f}</li>`).join('');
+
+                const reportHTML = `
+                    <div class="report-header">
+                        <h3><i class="fas fa-microchip"></i> AI 分析報告</h3>
+                        <span class="risk-badge-output ${analysis.riskClass}">
+                            風險評級：${analysis.risk}
+                        </span>
+                    </div>
+                    <div class="report-content">
+                        <ul>
+                            <li><strong>輸入類型：</strong> ${analysis.inputType}</li>
+                            <li><strong>查詢目標：</strong> ${analysis.inputContent}</li>
+                            <li><strong>可能詐騙類型：</strong> ${analysis.scamType}</li>
+                            <li><strong>過往回報模擬數據：</strong> ${analysis.reports}</li>
+                        </ul>
+                        <hr style="border-top: 1px solid #444; margin: 15px 0;">
+                        <h4><i class="fas fa-bug"></i> 威脅特徵檢測</h4>
+                        <ul>
+                            ${featuresList}
+                        </ul>
+                        <div class="advice-box">
+                            <h4><i class="fas fa-exclamation-circle"></i> 防禦與處置建議</h4>
+                            <p>${analysis.advice}</p>
+                        </div>
+                    </div>
+                `;
+
+                reportOutput.innerHTML = reportHTML;
+                reportOutput.style.display = 'block';
+            }
+
+
+            // --- 3. 事件處理 ---
+            queryButton.addEventListener('click', async () => {
+                const input = queryInput.value.trim();
+
+                if (!input) {
+                    alert('請輸入電話號碼或網址。');
+                    return;
+                }
+
+                // 顯示加載信息並隱藏舊報告
+                reportOutput.style.display = 'none';
+                loadingMessage.style.display = 'block';
+                queryButton.disabled = true;
+
+                try {
+                    const analysis = await getAiAnalysis(input);
+                    renderReport(analysis);
+                } catch (error) {
+                    reportOutput.innerHTML = `<p style="color: #FF5722;">分析失敗：${error.message}</p>`;
+                    reportOutput.style.display = 'block';
+                } finally {
+                    // 隱藏加載信息，恢復按鈕
+                    loadingMessage.style.display = 'none';
+                    queryButton.disabled = false;
+                }
+            });
+        });
+    </script>
+</body>
+</html>
